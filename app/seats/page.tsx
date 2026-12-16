@@ -16,6 +16,11 @@ type Trip = {
   date: string;
 };
 
+// Type returned by the get_booked_seats Supabase function
+type BookedSeat = {
+  seat_number: number;
+};
+
 export default function SeatsPage() {
   const router = useRouter();
 
@@ -36,24 +41,28 @@ export default function SeatsPage() {
         }
 
         const selectedTrip: Trip = JSON.parse(savedTrip);
+
         setTrip(selectedTrip);
 
-       const { data, error } = await supabase.rpc(
-  "get_booked_seats",
-  {
-    p_departure: selectedTrip.departure,
-    p_destination: selectedTrip.destination,
-    p_travel_date: selectedTrip.date,
-  }
-);
+        const { data, error } = await supabase.rpc(
+          "get_booked_seats",
+          {
+            p_departure: selectedTrip.departure,
+            p_destination: selectedTrip.destination,
+            p_travel_date: selectedTrip.date,
+          }
+        );
 
         if (error) {
           throw error;
         }
 
+        const bookings: BookedSeat[] = (data || []) as BookedSeat[];
+
         setBookedSeats(
-          (data || []).map((booking) => booking.seat_number)
+          bookings.map((booking) => booking.seat_number)
         );
+
       } catch (err) {
         console.error("Error loading seats:", err);
         setError("Unable to load booked seats. Please try again.");
@@ -107,6 +116,7 @@ export default function SeatsPage() {
     return (
       <main className="p-10 text-center">
         <p className="text-red-600">{error}</p>
+
         <button
           onClick={() => window.location.reload()}
           className="mt-4 bg-blue-900 text-white px-6 py-3 rounded-lg"
@@ -155,10 +165,17 @@ export default function SeatsPage() {
             Your Selected Trip
           </h2>
 
-          <p>Route: {trip.departure} → {trip.destination}</p>
+          <p>
+            Route: {trip.departure} → {trip.destination}
+          </p>
+
           <p>Travel Date: {trip.date}</p>
+
           <p>Departure Time: {trip.departureTime}</p>
-          <p>Ticket Price: {trip.price.toLocaleString()} RWF</p>
+
+          <p>
+            Ticket Price: {trip.price.toLocaleString()} RWF
+          </p>
         </div>
 
         <div className="text-center bg-gray-200 rounded-lg py-3 mb-8 font-bold">
